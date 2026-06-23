@@ -1,0 +1,62 @@
+# ============================================================
+# GitSEO-GrowthSuite — Cấu hình hệ thống
+# ============================================================
+
+app:
+  name: "GitSEO-GrowthSuite"
+  version: "0.1.0"
+  debug: false
+
+# --- Module 1: AI Optimizer ---
+optimizer:
+  # Số từ khóa tối đa gợi ý cho Topics
+  max_topics_suggestions: 20
+  # Mật độ từ khóa mục tiêu (%)
+  target_keyword_density_min: 1.0
+  target_keyword_density_max: 3.0
+  # Model AI mặc định
+  gemini_model: "gemini-1.5-flash"
+  openai_model: "gpt-4o-mini"
+  # Số token tối đa cho response AI
+  max_output_tokens: 8192
+
+# --- Module 2: Syndication ---
+syndication:
+  # Xuất bản dưới dạng draft hay public
+  default_publish_status: "draft"  # "draft" | "public"
+  # Thêm canonical URL trỏ về GitHub
+  add_canonical_url: true
+  # Template anchor text cho backlink
+  backlink_anchor_templates:
+    - "Xem source code đầy đủ tại đây"
+    - "GitHub Repository"
+    - "Open Source Project"
+    - "Tham khảo thêm tại GitHub"
+
+# --- Module 3: Chrome Workspace ---
+workspace:
+  # Thư mục lưu trữ cấu hình profiles
+  profiles_config_dir: "./data/profiles"
+  # Thời gian chờ tối đa khi tìm kiếm (giây)
+  search_timeout_seconds: 60
+  # Số kết quả tìm kiếm tối đa để quét
+  max_search_results_to_scan: 30
+  # Delay ngẫu nhiên giữa các hành động (giây)
+  action_delay_min: 1.5
+  action_delay_max: 4.0
+  # URL tìm kiếm Google
+  google_search_url: "https://www.google.com/search?q={query}"
+  # Các domain cần bỏ qua khi tìm link mục tiêu
+  skip_domains:
+    - "google.com"
+    - "youtube.com"
+    - "wikipedia.org"
+
+# --- Module 4: Google Indexing ---
+indexing:
+  # Endpoint Google Indexing API
+  indexing_api_endpoint: "https://indexing.googleapis.com/v3/urlNotifications:publish"
+  # Endpoint Sitemap Ping
+  sitemap_ping_url: "https://www.google.com/ping?sitemap={sitemap_url}"
+  # Số URL tối đa gửi mỗi ngày (giới hạn Google)
+  daily_quota: 200
