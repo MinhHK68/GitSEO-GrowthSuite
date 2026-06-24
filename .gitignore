@@ -21,6 +21,7 @@ config/service_account.json
 # Database
 data/*.db
 data/*.sqlite
+data/*.md
 
 # Logs
 logs/
