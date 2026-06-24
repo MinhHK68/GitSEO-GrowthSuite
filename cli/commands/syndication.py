@@ -112,6 +112,14 @@ def history(
     from db.database import get_db_manager
     from db.models import SyndicationArticle
 
+    table = Table(title=f"Lịch sử Syndication (top {limit})", show_lines=True)
+    table.add_column("ID", style="dim", width=5)
+    table.add_column("Tiêu đề", style="cyan", min_width=30)
+    table.add_column("Nền tảng", style="yellow", width=10)
+    table.add_column("Trạng thái", width=12)
+    table.add_column("URL", style="blue", min_width=30)
+    table.add_column("Ngày tạo", width=20)
+
     db = get_db_manager()
     with db.get_session() as session:
         articles = (
@@ -121,23 +129,15 @@ def history(
             .all()
         )
 
-    table = Table(title=f"Lịch sử Syndication (top {limit})", show_lines=True)
-    table.add_column("ID", style="dim", width=5)
-    table.add_column("Tiêu đề", style="cyan", min_width=30)
-    table.add_column("Nền tảng", style="yellow", width=10)
-    table.add_column("Trạng thái", width=12)
-    table.add_column("URL", style="blue", min_width=30)
-    table.add_column("Ngày tạo", width=20)
-
-    for a in articles:
-        status_color = "green" if a.status == "published" else "yellow"
-        table.add_row(
-            str(a.id),
-            a.title[:50],
-            a.platform.upper(),
-            f"[{status_color}]{a.status}[/{status_color}]",
-            a.article_url or "—",
-            str(a.created_at)[:19] if a.created_at else "—",
-        )
+        for a in articles:
+            status_color = "green" if a.status in ("published", "public") else "yellow"
+            table.add_row(
+                str(a.id),
+                a.title[:50] if a.title else "—",
+                a.platform.upper() if a.platform else "—",
+                f"[{status_color}]{a.status}[/{status_color}]" if a.status else "—",
+                a.article_url or "—",
+                str(a.created_at)[:19] if a.created_at else "—",
+            )
 
     console.print(table)
