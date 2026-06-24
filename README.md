@@ -120,7 +120,7 @@ python -m cli.main optimize enrich --file "./README.md" --keywords "seo tool, go
 ### 3. Đăng bài PR nhận Backlink chất lượng
 Đăng bài viết giới thiệu dự án lên mạng xã hội Dev.to:
 ```powershell
-python -m cli.main syndicate publish --file "./data/your_article.md" --repo-url "https://lensghost-tool.web.app/" --author-url "https://github.com/MinhHK68" --platform devto --published
+python -m cli.main syndicate publish --file "./data/your_article.md" --repo-url "https://yourwebsite.com" --author-url "https://github.com/your-username" --platform devto --published
 ```
 
 ---
@@ -140,7 +140,7 @@ Thêm trình duyệt thực tế của bạn vào hệ thống và kích hoạt 
 python -m cli.main workspace add-profile --name "MyBrave" --user-data-dir "C:\Users\Tên_User\AppData\Local\BraveSoftware\Brave-Browser\User Data" --profile-directory "Default"
 
 # Chạy chiến dịch tự động tìm kiếm từ khóa và click trang của bạn
-python -m cli.main workspace run --name "MyBrave" --keyword "xóa metadata ảnh ai" --target "yourwebsite.com" --hold 45
+python -m cli.main workspace run --name "MyBrave" --keyword "your target keyword" --target "yourwebsite.com" --hold 45
 ```
 
 ---
