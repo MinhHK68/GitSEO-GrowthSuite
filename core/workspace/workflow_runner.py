@@ -52,8 +52,9 @@ class WorkflowRunner:
         profile_manager: ProfileManager | None = None,
         browser_launcher: BrowserLauncher | None = None,
     ):
-        from config.settings import get_settings
+        from config.settings import get_settings, get_yaml_config
         settings = get_settings()
+        yaml_cfg = get_yaml_config()
 
         self._pm = profile_manager or ProfileManager()
         self._launcher = browser_launcher or BrowserLauncher(
@@ -62,6 +63,24 @@ class WorkflowRunner:
         )
         self._db = get_db_manager()
         self._typing_delay = settings.typing_delay_ms
+
+        # Load Google search configuration from config.yaml
+        self._GOOGLE_SEARCH_INPUT = yaml_cfg.get(
+            "workspace", "selector_search_input",
+            default="textarea[name='q'], input[name='q']"
+        )
+        self._SEARCH_RESULT_LINKS = yaml_cfg.get(
+            "workspace", "selector_search_result_links",
+            default="div#search a[href]"
+        )
+        self._NEXT_PAGE_BTN = yaml_cfg.get(
+            "workspace", "selector_next_page_btn",
+            default="a#pnnext, a[aria-label='Next page']"
+        )
+        self._max_search_pages = yaml_cfg.get(
+            "workspace", "max_search_pages",
+            default=5
+        )
 
     # ------------------------------------------------------------------
     # Public API
@@ -243,7 +262,7 @@ class WorkflowRunner:
         target_url_contains: str | None,
     ) -> str | None:
         """
-        Tìm link mục tiêu trong kết quả tìm kiếm và click vào.
+        Tìm link mục tiêu trong kết quả tìm kiếm Google (duyệt qua nhiều trang nếu cần) và click vào.
 
         Nếu target_url_contains là None, dừng lại để người dùng tự chọn.
 
@@ -268,72 +287,62 @@ class WorkflowRunner:
 
         logger.debug(f"Tìm link chứa: '{target_url_contains}'")
 
-        # Lấy tất cả link kết quả tìm kiếm
-        links = await page.locator(self._SEARCH_RESULT_LINKS).all()
+        for current_page in range(1, self._max_search_pages + 1):
+            logger.info(f"Đang quét trang {current_page}/{self._max_search_pages}...")
+            
+            # Lấy tất cả link kết quả tìm kiếm
+            links = await page.locator(self._SEARCH_RESULT_LINKS).all()
 
-        for link in links[:max_results]:
-            try:
-                href = await link.get_attribute("href") or ""
+            for link in links[:max_results]:
+                try:
+                    href = await link.get_attribute("href") or ""
 
-                # Bỏ qua các domain không mong muốn
-                if any(domain in href for domain in skip_domains):
+                    # Bỏ qua các domain không mong muốn
+                    if any(domain in href for domain in skip_domains):
+                        continue
+
+                    # Kiểm tra link có chứa chuỗi mục tiêu không
+                    if target_url_contains.lower() in href.lower():
+                        logger.info(f"Tìm thấy link mục tiêu ở trang {current_page}: {href}")
+
+                        # Cuộn đến link và click
+                        await link.scroll_into_view_if_needed()
+                        await self._human_delay(0.5, 1.5)
+                        await link.click()
+                        await page.wait_for_load_state("domcontentloaded")
+
+                        return page.url
+
+                except Exception as exc:
+                    logger.debug(f"Bỏ qua link lỗi: {exc}")
                     continue
 
-                # Kiểm tra link có chứa chuỗi mục tiêu không
-                if target_url_contains.lower() in href.lower():
-                    logger.info(f"Tìm thấy link mục tiêu: {href}")
+            # Nếu chưa tìm thấy và chưa đạt trang tối đa, chuyển sang trang tiếp theo
+            if current_page < self._max_search_pages:
+                logger.info(f"Không tìm thấy '{target_url_contains}' trên trang {current_page}. Đang chuyển trang...")
+                next_page_clicked = await self._go_to_next_page(page)
+                if not next_page_clicked:
+                    logger.warning("Không tìm thấy nút chuyển trang hoặc lỗi khi chuyển trang. Dừng tìm kiếm.")
+                    break
+            else:
+                logger.warning(f"Đã duyệt hết {self._max_search_pages} trang tìm kiếm mà không tìm thấy link mục tiêu.")
 
-                    # Cuộn đến link và click
-                    await link.scroll_into_view_if_needed()
-                    await self._human_delay(0.5, 1.5)
-                    await link.click()
-                    await page.wait_for_load_state("domcontentloaded")
+        return None
 
-                    return page.url
-
-            except Exception as exc:
-                logger.debug(f"Bỏ qua link lỗi: {exc}")
-                continue
-
-        # Không tìm thấy trên trang 1 — thử sang trang 2
-        logger.warning(
-            f"Không tìm thấy '{target_url_contains}' trên trang 1. "
-            "Thử sang trang 2..."
-        )
-        return await self._try_next_page(page, target_url_contains, skip_domains, max_results)
-
-    async def _try_next_page(
-        self,
-        page: Page,
-        target_url_contains: str,
-        skip_domains: list[str],
-        max_results: int,
-    ) -> str | None:
-        """Chuyển sang trang 2 của Google và tiếp tục tìm."""
+    async def _go_to_next_page(self, page: Page) -> bool:
+        """Chuyển sang trang tiếp theo của Google Search."""
         try:
-            next_btn = page.locator("a#pnnext, a[aria-label='Next page']").first
+            next_btn = page.locator(self._NEXT_PAGE_BTN).first
             if await next_btn.count() == 0:
-                return None
+                return False
 
             await next_btn.click()
             await page.wait_for_load_state("domcontentloaded")
             await self._human_delay(1.5, 3.0)
-
-            links = await page.locator(self._SEARCH_RESULT_LINKS).all()
-            for link in links[:max_results]:
-                href = await link.get_attribute("href") or ""
-                if any(domain in href for domain in skip_domains):
-                    continue
-                if target_url_contains.lower() in href.lower():
-                    await link.scroll_into_view_if_needed()
-                    await self._human_delay(0.5, 1.5)
-                    await link.click()
-                    await page.wait_for_load_state("domcontentloaded")
-                    return page.url
+            return True
         except Exception as exc:
             logger.debug(f"Lỗi khi chuyển trang: {exc}")
-
-        return None
+            return False
 
     # ------------------------------------------------------------------
     # Database helpers

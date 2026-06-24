@@ -75,9 +75,6 @@ Nếu bạn thấy dự án hữu ích, hãy ⭐ **star** và chia sẻ để �
 - 👤 **Tác giả**: [{author_profile_url}]({author_profile_url})
 - 🐛 **Báo lỗi / Đề xuất**: Mở Issue trên GitHub
 - 🤝 **Đóng góp**: Pull Requests luôn được chào đón
-
-*Bài viết này được tạo tự động bởi [GitSEO-GrowthSuite](https://github.com) — 
-đọc bản gốc đầy đủ tại [{repo_url}]({repo_url})*
 """
 
     def transform(

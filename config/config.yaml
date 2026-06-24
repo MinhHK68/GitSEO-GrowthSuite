@@ -15,7 +15,7 @@ optimizer:
   target_keyword_density_min: 1.0
   target_keyword_density_max: 3.0
   # Model AI mặc định
-  gemini_model: "gemini-1.5-flash"
+  gemini_model: "gemini-2.5-flash"
   openai_model: "gpt-4o-mini"
   # Số token tối đa cho response AI
   max_output_tokens: 8192
@@ -51,6 +51,12 @@ workspace:
     - "google.com"
     - "youtube.com"
     - "wikipedia.org"
+  # Các bộ chọn phần tử tìm kiếm Google (Selectors)
+  selector_search_input: "textarea[name='q'], input[name='q']"
+  selector_search_result_links: "div#search a[href]"
+  selector_next_page_btn: "a#pnnext, a[aria-label='Next page']"
+  # Số trang tối đa cần duyệt tìm link mục tiêu
+  max_search_pages: 5
 
 # --- Module 4: Google Indexing ---
 indexing:
